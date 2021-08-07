@@ -1,10 +1,23 @@
 # Learning notes for Music Data Dashboard
 
-objective: learning a pipe line, requesting data from an api, displaying it in a dashboard - interactive plots in the front end.
+## objective: 
 
-### Sequence of events
+The purpose of this project is for me to learn the data pipeline in creating a data dashboard that displays data from an open source API with the requirements that at least one graph is plotted in the front end and can be interacted with by the user and the back end is build using python.
 
-_Web_: index.html displays a search box with a button labelled "get info" and the app.css provides style details for the search bar.
+I have chosen to use LastFM as my open source API as it is well documented on their website in what information is available and which methods to use to retrieve it. All I needed to do was to create an account with them to receive an API key which is hard coded and there isn't a need to use encryption.  
+
+The lay out of the dashboard is very simple and contains a search field for the user to interact with and, when data has been returned, it will display the artist, with image, a summarised biography and a handful of similar artist names as a music recommendation. Underneath that it will display two bar charts of top listened to albums and tracks for the artist searched with an option for the user to sort these graphs.  
+
+The following documentation is mostly for my own reference and will describe sequence of events from when a user initiates a search by typing in an atrist's name and using the "get info" button. I will use example of code blocks to follow an example of data being retrieved and displayed.  
+
+## Sequence of events
+
+The application will run on your local server with port 5000. Open a brower to the server and run the app.py locally on your machine to spin up the server and display the search field on the application.
+
+### Initiate a search for an artist details
+
+The front end of the application is provided by the index.html, app.css and app.js. The index.html displays a search box with a button labelled "get info" and the app.css provides style details for the search bar.
+
 ```html
   <div class="search__bar">
     <form onsubmit="return false;">
@@ -15,11 +28,11 @@ _Web_: index.html displays a search box with a button labelled "get info" and th
   </div>
 ```
 
-**User enters the name of an artist and clicks the 'get info' button**
+_**User enters the name of an artist and clicks the 'get info' button**_
 
 The artist name is collected and turned into a value that can be used in the various requests to the LastFM API. The app.js script forms the request with the artist name as the parameter and forms a series of fetch requests to hold the call back responses for Artist info; Album info and Track info.
 
-```js
+```javascript
 function getArtistInfo() {
   cleanUI();
   var artist = document.querySelector('#artist').value;
@@ -44,7 +57,7 @@ function getArtistInfo() {
 ```
 The following routes for populateArtistInfo(), getTopAlbumsInfo() and getTopTracksInfo() are defined in app.py, these are the API end points, each method is given as a GET because each route is retrieving information and returning it as a response. 
 
-```py
+```python
 # example using Artist biography
 @app.route('/artist/bio', methods=['GET'])
 @cross_origin() 
@@ -53,7 +66,7 @@ def getArtistBio():
 ```
 The back end of the application is built using python and contains app.py, lastfm.py and state.py. As said, app.py sets the routes, lastfm.py contains the API credentials and request headers for the lastFM API. Using these details it defines its requests to the API for artist info, top album info and top track info and expects the responses in json format. Each request to the API requires a method and set of parameters, which are described by lastFM.
 
-```py
+```python
 # get_artist_info
 def get_artist_info(artist):
   params['method'] = 'artist.getinfo'
@@ -66,7 +79,7 @@ def get_artist_info(artist):
 ``` 
 The state.py script wrangles the response data by initialising the variables to populate the responses and making them global. For the album and track data the data needs to be extracted as key value pairs and the actual plotting is down in the front end. For information like artist_bio or recommend_similar, which are pure strings the function is as follows;
 
-```py
+```python
 def set_artist_info(response):
   global artist_name, artist_bio, recommend_similar_1, recommend_similar_2, recommend_similar_3
   artist_name = response['artist']['name']
@@ -78,7 +91,7 @@ def set_artist_info(response):
 The data is extracted using the header chain down the JSON response and for the similar artist recommendations just picks out the first three names. 
 Now that we have all the responses saved in global variables the front end javascript will populate the objects that the index.html is looking for, with the app.css setting their styles and parameters i.e font sizes, margins maximum heights or widths for images etc.
 
-```js
+```javascript
 // example using the artist name
 function populateArtistInfo() {
   // Get artist name
@@ -103,7 +116,7 @@ The app.js also handles the plotting of the Top listened to albums and Top liste
 
 The graph(s) will load with the x-axis data - album or track name, alphabetically with bars representing the playcount per album or track. Each graph has a form available to the user as a drop down menu in which they can activate a sorting event. The options for sorting are going to be defined by data in the key value pairs.
 
-```js
+```javascript
 const options = [{
      label: 'Alphabetical',
      value: (a, b) => d3.ascending(a.album, b.album)
@@ -120,7 +133,7 @@ const options = [{
 ``` 
 We can then use html inside the javascript to create the sorting form and map the above labels to it.
 
-```js
+```javascript
   var template = document.createElement('template');
   var html = `
   <form>
@@ -204,7 +217,7 @@ svg.selectAll('rect')
 
 This is the construction for the svg image as it is displayed when the page first loads with an artist's data. It's ordered to alphabetical to album or track name and LastFM returned the top 50 of each category. The user then has an option to select a different order from the drop down form for each graph. This activates a sorting event and in the code there is an event listener on the form. 
 
-**User selects Playcount descending **
+**User selects Playcount descending!**
 
 The event listener 'onchange' in app.js takes the descending option from 'form.i.selectedIndex' and its definition from above to resort the data. 'call' replots it, and the x axis labels for album title need to be moved to the new order as well. Transition shows the animation of the data rectangles and titles being moved and the whole set of instructions are placed in a short setTimeout() to allow half a second for the data to be sorted. 
 
@@ -225,3 +238,7 @@ The event listener 'onchange' in app.js takes the descending option from 'form.i
         }, 500);
 ```
 The user will observe the visual animation of the graph reordering to their request. 
+
+
+
+![](https://www.websequencediagrams.com/cgi-bin/cdraw?lz=dGl0bGUgTXVzaWMgRGF0YSBEYXNoIFN0YWNrCgoKYWN0b3IgVXNlcgpOb3RlIG92ZQAJBjogSSB3YW50IGRhdGEgb24gYW4gYXJ0aXN0ClVzZXIgLT4gV2ViOiBTZWFyY2ggZm9yABcIV2ViIC0-IFB5dGhvbiBBUEk6IGdldEEANwVJbmZvAF4LABgMQ3JlYXRlIHJlcXVlc3QgdG8gTGFzdEZNIEFQSSAKAEQKIC0-AA8LAFcFXwCBEwZfaQBQDgAaDFJldHJpZXZlAIE9ByBkZXRhaWxzCgBZCwCBJQ9KU09OIHJlc3BvbnNlAIEfFQogICAgUG9wdWxhdGUgc3RhdGUgd2l0aABcCACBCgUgICAgRXh0cmFjdCBuYW1lLCBiaW8gYW5kIG1iaWQKZW5kIG5vdGUAgVIPAIMqBUJyYWluejogR2V0AIEuCWF0YQCDHgsAGg0AgVkKbHRlcm5hdGUgaW1hZ2Ugc291cmNlcwoASgsAgU8eAIJfDldpa2lEYXRhAIEDBlAxOAB2EAAXCgoAgl4JVVJMIG9mACUJIAoAhBcKAEwFIHBhZ2UAgXQKAFwIAIQpEEltYWdlVVJMAIEDEGViAIMHGgCFEgVSZW5kZXIAgXoHYW5kAIMHDQCFDBdUb3BBbGJ1bXM7AAcHVHJhY2tzAIRiTmcAg0MKAGgFLwBgBQCEJgYAhScUAIJNBgCFLwoAgR0FAIRWBSAodG9wIDUwKQATEABICgAZCgCEXwkAhUonAIdMBQCCCAYAgRwGAIFxFgoAhWsUAIEdBm5hbQCCdAZwbGF5Y291bnQ7CmFuZACBFwcADBIAhXMYAINLIQpkMyBjAIg4BXMgYSBmb3JtAIkJBXNvcnRpbmcAhi0GZDMgcgCEDQVzIHN2ZyBncmFwaACGGAZzAIZ5CgCJSRBsZWN0AEIFIG9wdGlvbgCEVBBkMwBgBXMAih0GYW5kIHJlAF4IAFcLCg&s=magazine)
