@@ -64,6 +64,9 @@ The following routes for populateArtistInfo(), getTopAlbumsInfo() and getTopTrac
 def getArtistBio():
   return state.artist_bio
 ```
+
+### The python back end - Sending the request and wrangling the response
+
 The back end of the application is built using python and contains app.py, lastfm.py and state.py. As said, app.py sets the routes, lastfm.py contains the API credentials and request headers for the lastFM API. Using these details it defines its requests to the API for artist info, top album info and top track info and expects the responses in json format. Each request to the API requires a method and set of parameters, which are described by lastFM.
 
 ```python
@@ -89,6 +92,9 @@ def set_artist_info(response):
   recommend_similar_3 = response['artist']['similar']['artist'][2]['name']
 ```
 The data is extracted using the header chain down the JSON response and for the similar artist recommendations just picks out the first three names. 
+
+### Displaying the response
+
 Now that we have all the responses saved in global variables the front end javascript will populate the objects that the index.html is looking for, with the app.css setting their styles and parameters i.e font sizes, margins maximum heights or widths for images etc.
 
 ```javascript
